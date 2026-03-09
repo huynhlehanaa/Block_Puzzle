@@ -1,293 +1,293 @@
-        body { background: #8d6e63; display: flex; flex-direction: column; align-items: center; font-family: 'Arial', sans-serif; margin: 0; padding: 20px; }
-        #score { color: white; font-size: 48px; font-weight: bold; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+    body { background: #8d6e63; display: flex; flex-direction: column; align-items: center; font-family: 'Arial', sans-serif; margin: 0; padding: 20px; }
+    #score { color: white; font-size: 48px; font-weight: bold; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
 
-        /* Khung bàn cờ */
-        #board {
-            display: grid;
-            grid-template-columns: repeat(8, 45px);
-            grid-template-rows: repeat(8, 45px);
-            gap: 2px;
-            background: #5d4037;
-            padding: 10px;
-            border-radius: 8px;
-            border: 5px solid #4e342e;
-        }
-        .cell {
-            width: 45px;
-            height: 45px;
-            background: #4e342e;
-            border-radius: 4px;
-            position: relative;
-        }
+    /* Khung bàn cờ */
+    #board {
+        display: grid;
+        grid-template-columns: repeat(8, 45px);
+        grid-template-rows: repeat(8, 45px);
+        gap: 2px;
+        background: #5d4037;
+        padding: 10px;
+        border-radius: 8px;
+        border: 5px solid #4e342e;
+    }
+    .cell {
+        width: 45px;
+        height: 45px;
+        background: #4e342e;
+        border-radius: 4px;
+        position: relative;
+    }
 
-        /* Kiểu khối: hiệu ứng 3D giống hình ảnh */
-        .filled {
-            background: #81c784;
-            box-shadow: inset 3px 3px 0 rgba(255,255,255,0.4), inset -3px -3px 0 rgba(0,0,0,0.2);
-            border-radius: 4px;
-        }
-        .ghost {
-            background: rgba(255, 255, 255, 0.2);
-        }
+    /* Kiểu khối: hiệu ứng 3D giống hình ảnh */
+    .filled {
+        background: #81c784;
+        box-shadow: inset 3px 3px 0 rgba(255,255,255,0.4), inset -3px -3px 0 rgba(0,0,0,0.2);
+        border-radius: 4px;
+    }
+    .ghost {
+        background: rgba(255, 255, 255, 0.2);
+    }
 
-        /* Khu vực chọn phía dưới */
-        #pieces-area {
-            display: flex;
-            justify-content: center;
-            gap: 30px;
-            margin-top: 40px;
-            height: 150px;
-            width: 100%;
-            align-items: center;
-        }
-        .piece-container {
-            cursor: grab;
-            position: relative;
+    /* Khu vực chọn phía dưới */
+    #pieces-area {
+        display: flex;
+        justify-content: center;
+        gap: 30px;
+        margin-top: 40px;
+        height: 150px;
+        width: 100%;
+        align-items: center;
+    }
+    .piece-container {
+        cursor: grab;
+        position: relative;
 
-        }
-        .p-cell {
-            width: 45px;
-            height: 45px;
-            border-radius: 4px;
-            position: absolute;
-        }
+    }
+    .p-cell {
+        width: 45px;
+        height: 45px;
+        border-radius: 4px;
+        position: absolute;
+    }
 
-        @keyframes scorePopup {
-            0% {
-                opacity: 0;
-                transform: translate(-50%, -50%) scale(0.5);
-            }
-            50% {
-                opacity: 1;
-                transform: translate(-50%, -50%) scale(1.2);
-            }
-            100% {
-                opacity: 0;
-                transform: translate(-50%, -100%) scale(1);
-            }
-        }
-
-        /* Ngăn chặn chọn văn bản khi kéo */
-        .piece-container {
-            touch-action: none;
-            -webkit-touch-callout: none;
-        }
-
-        .piece-container:active {
-            cursor: grabbing;
-        }
-
-        /* Popup thông báo */
-        .notification {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            min-width: 300px;
-            max-width: 500px;
-            padding: 16px 20px;
-            border-radius: 12px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-            transform: translateX(120%);
-            transition: transform 0.3s ease;
-            z-index: 10000;
-            font-size: 16px;
-            backdrop-filter: blur(10px);
-        }
-
-        .notification.show {
-            transform: translateX(0);
-        }
-
-        .notification-content {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .notification-icon {
-            font-size: 24px;
-            flex-shrink: 0;
-        }
-
-        .notification-message {
-            flex: 1;
-            line-height: 1.5;
-        }
-
-        .notification-close {
-            background: none;
-            border: none;
-            font-size: 28px;
-            cursor: pointer;
-            color: inherit;
-            opacity: 0.6;
-            transition: opacity 0.2s;
-            padding: 0;
-            width: 30px;
-            height: 30px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .notification-close:hover {
-            opacity: 1;
-        }
-
-        /* Màu thông báo khác nhau */
-        .notification-success {
-            background: linear-gradient(135deg, #4caf50 0%, #81c784 100%);
-            color: white;
-        }
-
-        .notification-error {
-            background: linear-gradient(135deg, #f44336 0%, #ef5350 100%);
-            color: white;
-        }
-
-        .notification-warning {
-            background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%);
-            color: white;
-        }
-
-        .notification-info {
-            background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%);
-            color: white;
-        }
-
-        /* Hộp thoại xác nhận */
-        .dialog-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.5);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 10001;
+    @keyframes scorePopup {
+        0% {
             opacity: 0;
-            transition: opacity 0.3s ease;
+            transform: translate(-50%, -50%) scale(0.5);
         }
-
-        .dialog-overlay.show {
+        50% {
             opacity: 1;
+            transform: translate(-50%, -50%) scale(1.2);
         }
+        100% {
+            opacity: 0;
+            transform: translate(-50%, -100%) scale(1);
+        }
+    }
 
-        .dialog-box {
-            background: white;
-            border-radius: 16px;
-            padding: 30px;
-            max-width: 400px;
-            width: 90%;
-            box-shadow: 0 12px 40px rgba(0,0,0,0.3);
-            transform: scale(0.9);
-            transition: transform 0.3s ease;
-        }
+    /* Ngăn chặn chọn văn bản khi kéo */
+    .piece-container {
+        touch-action: none;
+        -webkit-touch-callout: none;
+    }
 
-        .dialog-overlay.show .dialog-box {
-            transform: scale(1);
-        }
+    .piece-container:active {
+        cursor: grabbing;
+    }
 
-        .dialog-content {
-            text-align: center;
-            margin-bottom: 24px;
-        }
+    /* Popup thông báo */
+    .notification {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        min-width: 300px;
+        max-width: 500px;
+        padding: 16px 20px;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        transform: translateX(120%);
+        transition: transform 0.3s ease;
+        z-index: 10000;
+        font-size: 16px;
+        backdrop-filter: blur(10px);
+    }
 
-        .dialog-icon {
-            font-size: 48px;
-            margin-bottom: 16px;
-        }
+    .notification.show {
+        transform: translateX(0);
+    }
 
-        .dialog-message {
-            font-size: 18px;
-            line-height: 1.6;
-            color: #333;
-        }
+    .notification-content {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
 
-        .dialog-buttons {
-            display: flex;
-            gap: 12px;
-            justify-content: center;
-        }
+    .notification-icon {
+        font-size: 24px;
+        flex-shrink: 0;
+    }
 
-        .dialog-btn {
-            padding: 12px 32px;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
+    .notification-message {
+        flex: 1;
+        line-height: 1.5;
+    }
 
-        .dialog-btn-cancel {
-            background: #e0e0e0;
-            color: #666;
-        }
+    .notification-close {
+        background: none;
+        border: none;
+        font-size: 28px;
+        cursor: pointer;
+        color: inherit;
+        opacity: 0.6;
+        transition: opacity 0.2s;
+        padding: 0;
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
 
-        .dialog-btn-cancel:hover {
-            background: #d0d0d0;
-        }
+    .notification-close:hover {
+        opacity: 1;
+    }
 
-        .dialog-btn-confirm {
-            background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
-            color: white;
-        }
+    /* Màu thông báo khác nhau */
+    .notification-success {
+        background: linear-gradient(135deg, #4caf50 0%, #81c784 100%);
+        color: white;
+    }
 
-        .dialog-btn-confirm:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.4);
-        }
+    .notification-error {
+        background: linear-gradient(135deg, #f44336 0%, #ef5350 100%);
+        color: white;
+    }
 
-        /*🎮 Kiểu khung nút (phiên bản desktop) */
-        #buttons-container {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin: 20px 0;
-            padding: 0 20px;
-        }
+    .notification-warning {
+        background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%);
+        color: white;
+    }
 
-        .game-button {
-            padding: 10px 20px;
-            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-        }
+    .notification-info {
+        background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%);
+        color: white;
+    }
 
-        .game-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
-        }
+    /* Hộp thoại xác nhận */
+    .dialog-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10001;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
 
-        .game-button:active {
-            transform: translateY(0);
-        }
+    .dialog-overlay.show {
+        opacity: 1;
+    }
 
-        /* 🔥 Thống nhất màu nút là màu xanh lá */
-        .game-button,
-        #buttons-container button {
-            background: linear-gradient(135deg, #66bb6a 0%, #4caf50 100%) !important;
-            color: white !important;
-            border: 2px solid #388e3c !important;
-            font-weight: bold !important;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.3) !important;
-        }
+    .dialog-box {
+        background: white;
+        border-radius: 16px;
+        padding: 30px;
+        max-width: 400px;
+        width: 90%;
+        box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+        transform: scale(0.9);
+        transition: transform 0.3s ease;
+    }
 
-        /* Hiệu ứng khi nhấn nút */
-        .game-button:active,
-        #buttons-container button:active {
-            background: linear-gradient(135deg, #4caf50 0%, #388e3c 100%) !important;
-            transform: scale(0.95) !important;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3) !important;
-        }
+    .dialog-overlay.show .dialog-box {
+        transform: scale(1);
+    }
+
+    .dialog-content {
+        text-align: center;
+        margin-bottom: 24px;
+    }
+
+    .dialog-icon {
+        font-size: 48px;
+        margin-bottom: 16px;
+    }
+
+    .dialog-message {
+        font-size: 18px;
+        line-height: 1.6;
+        color: #333;
+    }
+
+    .dialog-buttons {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+    }
+
+    .dialog-btn {
+        padding: 12px 32px;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .dialog-btn-cancel {
+        background: #e0e0e0;
+        color: #666;
+    }
+
+    .dialog-btn-cancel:hover {
+        background: #d0d0d0;
+    }
+
+    .dialog-btn-confirm {
+        background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+        color: white;
+    }
+
+    .dialog-btn-confirm:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(33, 150, 243, 0.4);
+    }
+
+    /*🎮 Kiểu khung nút (phiên bản desktop) */
+    #buttons-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 20px 0;
+        padding: 0 20px;
+    }
+
+    .game-button {
+        padding: 10px 20px;
+        background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    .game-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+
+    .game-button:active {
+        transform: translateY(0);
+    }
+
+    /* 🔥 Thống nhất màu nút là màu xanh lá */
+    .game-button,
+    #buttons-container button {
+        background: linear-gradient(135deg, #66bb6a 0%, #4caf50 100%) !important;
+        color: white !important;
+        border: 2px solid #388e3c !important;
+        font-weight: bold !important;
+        text-shadow: 0 1px 2px rgba(0,0,0,0.3) !important;
+    }
+
+    /* Hiệu ứng khi nhấn nút */
+    .game-button:active,
+    #buttons-container button:active {
+        background: linear-gradient(135deg, #4caf50 0%, #388e3c 100%) !important;
+        transform: scale(0.95) !important;
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.3) !important;
+    }
