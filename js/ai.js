@@ -3,7 +3,6 @@
     class GameSettings {
         constructor() {
             this.boardMode = localStorage.getItem('woodoku_board_mode') || 'endgame';
-            // Xem lại bế tắc cài đặt，mặc định true (bật)
             this.showDeadlockReview = localStorage.getItem('woodoku_show_deadlock_review') !== 'false';
         }
 
@@ -16,13 +15,11 @@
             return this.boardMode;
         }
 
-        // Xem lại bế tắc bật/tắt
         setShowDeadlockReview(value) {
             this.showDeadlockReview = value;
             localStorage.setItem('woodoku_show_deadlock_review', value);
         }
 
-        // Xem lại bế tắc cài đặt
         getShowDeadlockReview() {
             return this.showDeadlockReview;
         }
@@ -30,7 +27,6 @@
 
     const gameSettings = new GameSettings();
 
-    // ========== Quản lý dữ liệu người dùng ==========
     class UserProfile {
         constructor() {
             this.loadProfile();
@@ -48,20 +44,16 @@
         }
 
         generateRandom() {
-            // Tên tiếng Anh ngẫu nhiên
             this.name = this.randomString(8);
-            // Màu avatar ngẫu nhiên
             this.avatar = this.randomColor();
             this.save();
         }
 
         randomString(length) {
             const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-            let result = '';
-            for (let i = 0; i < length; i++) {
-                result += chars.charAt(Math.floor(Math.random() * chars.length));
-            }
-            return result;
+            return Array.from({length}, () =>
+                chars.charAt(Math.floor(Math.random() * chars.length))
+            ).join('');
         }
 
         randomColor() {
@@ -82,15 +74,14 @@
         }
 
         setAvatar(file) {
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    this.avatar = e.target.result;
-                    this.save();
-                    updateSettingsPanel();
-                };
-                reader.readAsDataURL(file);
-            }
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                this.avatar = e.target.result;
+                this.save();
+                updateSettingsPanel();
+            };
+            reader.readAsDataURL(file);
         }
 
         resetAvatar() {
@@ -99,24 +90,41 @@
         }
     }
 
-    // khởi tạo người dùng dữ liệu
     const userProfile = new UserProfile();
+
+    // Helper to create AI solution objects (eliminates repetition across strategies)
+    function createAISolution(pieces, steps, difficulty, extra) {
+        return {
+            pieces: pieces.map(p => ({ piece: cloneShape(p), name: p.name })),
+            steps,
+            foundAt: new Date().toISOString(),
+            difficulty,
+            ...extra
+        };
+    }
+
+    function createStep(piece, r, c, clearedLines) {
+        return {
+            piece: cloneShape(piece),
+            pieceName: piece.name,
+            position: { row: r, col: c },
+            notation: toNotation(r, c),
+            clearedLines
+        };
+    }
 
     function getStrategiesByDensity(density) {
         if (density < 0.4) {
-            // Mật độ thấp: Chiến lược đơn giản
             return [
                 { name: 'Ngẫu nhiên thông minh', method: generateSmartRandom, weight: 1.0 }
             ];
         } else if (density < 0.6) {
-            // Mật độ trung thấp: Chiến lược cơ bản hỗn hợp
             return [
                 { name: 'Cấu trúc ngược', method: constructChallengingPuzzle, weight: 0.5 },
                 { name: 'Tìm kiếm thuận', method: searchChallengingPuzzle, weight: 0.3 },
                 { name: 'Chế độ kết hợp', method: hybridGeneration, weight: 0.2 }
             ];
         } else if (density < 0.8) {
-            // Mật độ trung cao: Chiến lược nâng cao
             return [
                 { name: 'Cấu trúc ngược', method: constructChallengingPuzzle, weight: 0.35 },
                 { name: 'Tìm kiếm thuận', method: searchChallengingPuzzle, weight: 0.25 },
@@ -124,7 +132,6 @@
                 { name: 'Chế độ kết hợp', method: hybridGeneration, weight: 0.1 }
             ];
         } else {
-            // Mật độ cao: Chiến lược khó nhất
             return [
                 { name: 'Tìm kiếm thuận', method: searchChallengingPuzzle, weight: 0.4 },
                 { name: 'Cấu trúc ngược', method: constructChallengingPuzzle, weight: 0.3 },
@@ -134,11 +141,9 @@
         }
     }
 
-    // Chọn ngẫu nhiên có trọng số
     function weightedRandom(items) {
         const total = items.reduce((sum, item) => sum + item.weight, 0);
         let random = Math.random() * total;
-
         for (let item of items) {
             random -= item.weight;
             if (random <= 0) return item;
@@ -147,25 +152,17 @@
     }
 
     function generateSmartRandom() {
-        const maxAttempts = 200; // Tăng lên 200 lần
+        const maxAttempts = 200;
         const density = getBoardDensity();
 
-        // Điều chỉnh sở thích kích thước khối dựa trên mật độ
-        let sizePreference;
-        if(density < 0.3) {
-            sizePreference = [1, 5]; // Mật độ thấp: bất kỳ kích thước
-        } else if(density < 0.6) {
-            sizePreference = [1, 3]; // Mật độ trung: thiên nhỏ
-        } else {
-            sizePreference = [1, 2]; // Mật độ cao: Chỉ dùng nhỏ nhất
-        }
+        const sizePreference = density < 0.3 ? [1, 5]
+            : density < 0.6 ? [1, 3]
+            : [1, 2];
 
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
-            const pieces = [
-                getShapeBySize(sizePreference[0], sizePreference[1]),
-                getShapeBySize(sizePreference[0], sizePreference[1]),
+            const pieces = Array.from({length: 3}, () =>
                 getShapeBySize(sizePreference[0], sizePreference[1])
-            ];
+            );
 
             const solution = findCompleteSolution(pieces, boardState);
             if (solution) {
@@ -175,16 +172,14 @@
             }
         }
 
-        return null; // Thất bại sẽ vào đảm bảo cuối cùng
+        return null;
     }
 
-    // Thêm: Chọn khối theo phạm vi kích thước
     function getShapeBySize(minSize, maxSize) {
         const filtered = allShapes.filter(s => {
             const area = s.s.flat().filter(v => v).length;
             return area >= minSize && area <= maxSize;
         });
-
         return cloneShape(filtered[Math.floor(Math.random() * filtered.length)]);
     }
 
@@ -192,122 +187,71 @@
         const maxAttempts = 100;
         const smallShapes = allShapes.filter(s => {
             const area = s.s.flat().filter(v => v).length;
-            return area >= 2 && area <= 4; // Khối loại trung nhỏ
+            return area >= 2 && area <= 4;
         });
 
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
-            // Bước 1: Chọn ngẫu nhiên khối nhỏ đầu tiên
             const pieceA = cloneShape(smallShapes[Math.floor(Math.random() * smallShapes.length)]);
 
-            // Thử tất cả vị trí đặt của A
-            for (let r1 = 0; r1 < 8; r1++) {
-                for (let c1 = 0; c1 < 8; c1++) {
+            for (let r1 = 0; r1 < boardSize; r1++) {
+                for (let c1 = 0; c1 < boardSize; c1++) {
                     if (!canPlaceOnBoard(pieceA.s, r1, c1, boardState)) continue;
 
                     const board1 = simulatePlace(pieceA.s, r1, c1, boardState);
                     const cleared1 = simulateLineClear(board1);
-
-                    // A phải xóa ít nhất 1 dòng
                     const cleared1Count = getClearedLineCount(board1, cleared1);
                     if (cleared1Count === 0) continue;
 
-                    // Bước 2: Chọn ngẫu nhiên khối nhỏ thứ hai
                     const pieceB = cloneShape(smallShapes[Math.floor(Math.random() * smallShapes.length)]);
 
-                    // Thử tất cả vị trí đặt của B
-                    for (let r2 = 0; r2 < 8; r2++) {
-                        for (let c2 = 0; c2 < 8; c2++) {
+                    for (let r2 = 0; r2 < boardSize; r2++) {
+                        for (let c2 = 0; c2 < boardSize; c2++) {
                             if (!canPlaceOnBoard(pieceB.s, r2, c2, cleared1)) continue;
 
                             const board2 = simulatePlace(pieceB.s, r2, c2, cleared1);
                             const cleared2 = simulateLineClear(board2);
-
-                            // B cũng phải xóa ít nhất 1 dòng
                             const cleared2Count = getClearedLineCount(board2, cleared2);
                             if (cleared2Count === 0) continue;
 
-                            // Bước 3: Tìm một khối lớn C
-                            const bigShapes = allShapes.filter(s => {
-                                const area = s.s.flat().filter(v => v).length;
-                                return area >= 5;
-                            });
+                            const bigShapes = allShapes.filter(s => s.s.flat().filter(v => v).length >= 5);
 
                             for (let bigShape of bigShapes) {
                                 const pieceC = cloneShape(bigShape);
-
-                                // Xác minh quan trọng: C không thể đặt trên bàn cờ gốc
                                 if (hasValidPlacement(pieceC.s, boardState)) continue;
 
-                                // Nhưng có thể đặt trên board2
                                 const allCPositions = findAllValidPositions(pieceC.s, cleared2);
                                 if (allCPositions.length === 0) continue;
 
-                                // Chọn vị trí không chồng với A, B
                                 let cPos = null;
                                 for (let pos of allCPositions) {
-                                    const overlapsA = checkOverlap(pieceC.s, pos.r, pos.c, pieceA.s, r1, c1);
-                                    const overlapsB = checkOverlap(pieceC.s, pos.r, pos.c, pieceB.s, r2, c2);
-
-                                    if (!overlapsA && !overlapsB) {
+                                    if (!checkOverlap(pieceC.s, pos.r, pos.c, pieceA.s, r1, c1) &&
+                                        !checkOverlap(pieceC.s, pos.r, pos.c, pieceB.s, r2, c2)) {
                                         cPos = pos;
                                         break;
                                     }
                                 }
-
                                 if (!cPos) continue;
 
-                                // Xác minh phụ thuộc đường đi: Các thứ tự khác đều không giải được
                                 const isPathDependent = validatePathDependency(
                                     [pieceA, pieceB, pieceC],
-                                    [
-                                        { r: r1, c: c1 },
-                                        { r: r2, c: c2 },
-                                        { r: cPos.r, c: cPos.c }
-                                    ],
+                                    [{ r: r1, c: c1 }, { r: r2, c: c2 }, { r: cPos.r, c: cPos.c }],
                                     boardState
                                 );
-
                                 if (!isPathDependent) continue;
 
-                                // ✅ Tìm thấy câu đố phụ thuộc đường đi hợp lệ
-                                aiSolution = {
-                                    pieces: [
-                                        { piece: cloneShape(pieceA), name: pieceA.name },
-                                        { piece: cloneShape(pieceB), name: pieceB.name },
-                                        { piece: cloneShape(pieceC), name: pieceC.name }
-                                    ],
-                                    steps: [
-                                        {
-                                            piece: cloneShape(pieceA),
-                                            pieceName: pieceA.name,
-                                            position: { row: r1, col: c1 },
-                                            notation: toNotation(r1, c1),
-                                            clearedLines: cleared1Count
-                                        },
-                                        {
-                                            piece: cloneShape(pieceB),
-                                            pieceName: pieceB.name,
-                                            position: { row: r2, col: c2 },
-                                            notation: toNotation(r2, c2),
-                                            clearedLines: cleared2Count
-                                        },
-                                        {
-                                            piece: cloneShape(pieceC),
-                                            pieceName: pieceC.name,
-                                            position: { row: cPos.r, col: cPos.c },
-                                            notation: toNotation(cPos.r, cPos.c),
-                                            clearedLines: 0
-                                        }
-                                    ],
-                                    foundAt: new Date().toISOString(),
-                                    difficulty: 'path-dependent',
+                                const pieces = [pieceA, pieceB, pieceC];
+                                aiSolution = createAISolution(pieces, [
+                                    createStep(pieceA, r1, c1, cleared1Count),
+                                    createStep(pieceB, r2, c2, cleared2Count),
+                                    createStep(pieceC, cPos.r, cPos.c, 0)
+                                ], 'path-dependent', {
                                     pathInfo: {
                                         validOrder: 'A→B→C',
                                         invalidOrders: ['B→A→C', 'C→A→B', 'A→C→B', 'B→C→A', 'C→B→A']
                                     }
-                                };
+                                });
 
-                                return [pieceA, pieceB, pieceC];
+                                return pieces;
                             }
                         }
                     }
@@ -319,43 +263,23 @@
     }
 
     function validatePathDependency(pieces, correctPositions, board) {
-        const [pieceA, pieceB, pieceC] = pieces;
-        const [posA, posB, posC] = correctPositions;
-
-        // Định nghĩa tất cả thứ tự có thể (trừ thứ tự đúng A→B→C)
         const alternativeOrders = [
-            { order: [1, 0, 2], name: 'B→A→C' }, // B→A→C
-            { order: [2, 0, 1], name: 'C→A→B' }, // C→A→B
-            { order: [0, 2, 1], name: 'A→C→B' }, // A→C→B
-            { order: [1, 2, 0], name: 'B→C→A' }, // B→C→A
-            { order: [2, 1, 0], name: 'C→B→A' }  // C→B→A
+            [1, 0, 2], [2, 0, 1], [0, 2, 1], [1, 2, 0], [2, 1, 0]
         ];
 
-        // Kiểm tra tất cả thứ tự thay thế có đều không giải được
-        for (let { order, name } of alternativeOrders) {
+        for (let order of alternativeOrders) {
             let testBoard = cloneBoard(board);
             let success = true;
 
             for (let i of order) {
-                const piece = pieces[i];
-                const placed = tryPlaceAnywhere(piece.s, testBoard);
-
-                if (!placed) {
-                    success = false;
-                    break;
-                }
-
+                const placed = tryPlaceAnywhere(pieces[i].s, testBoard);
+                if (!placed) { success = false; break; }
                 testBoard = placed.board;
             }
 
-            // Nếu bất kỳ thứ tự thay thế nào thành công thì không phải phụ thuộc đường đi thực sự
-            if (success) {
-                //console.log(`⚠️ Thứ tự ${name}  cũng có thể giải, không phải phụ thuộc đường đi thực sự`);
-                return false;
-            }
+            if (success) return false;
         }
 
-        // Tất cả thứ tự thay thế đều thất bại, xác nhận là phụ thuộc đường đi
         return true;
     }
 
@@ -363,129 +287,61 @@
         const maxAttempts = 50;
 
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
-            // Trước tiên dùng cấu trúc ngược để tìm tổ hợp cơ bản có lời giải
             const base = constructChallengingPuzzle();
             if (!base) continue;
 
             const [pieceA, pieceB, bigPiece] = base;
-
-            // Đảm bảo tổ hợp cơ bản có giải pháp hoàn chỉnh
             const baseSolution = findCompleteSolution([pieceA, pieceB, bigPiece], boardState);
             if (!baseSolution) continue;
 
-            // Phân tích khối lớn cần xóa hàng/cột nào
             const targetLines = analyzeRequiredClears(bigPiece, boardState);
-
-            // 🔑 Tìm kiếm kẻ lừa (có vẻ có thể giúp xóa hàng/cột mục tiêu)
-            const decoy = findDecoyPiece(
-                bigPiece,
-                targetLines,
-                boardState,
-                [pieceA, pieceB],
-                baseSolution
-            );
-
+            const decoy = findDecoyPiece(bigPiece, targetLines, boardState, [pieceA, pieceB], baseSolution);
             if (!decoy) continue;
 
-            // 🎭 Tổ hợp mới：pieceA + pieceB + bigPiece + decoy
-            // Nhưng chỉ cho người chơi 3：pieceA+ decoy + bigPiece
+            const combos = [
+                { pieces: [pieceA, decoy, bigPiece], other: pieceA },
+                { pieces: [decoy, pieceB, bigPiece], other: pieceB }
+            ];
 
-            // Phương án 1: Thay pieceB bằng decoy
-            const decoyCombo1 = [pieceA, decoy, bigPiece];
-            const solution1 = findCompleteSolution(decoyCombo1, boardState);
+            for (const { pieces: combo, other } of combos) {
+                const solution = findCompleteSolution(combo, boardState);
+                if (!solution) continue;
 
-            // Phương án 2: Thay pieceA bằng decoy
-            const decoyCombo2 = [decoy, pieceB, bigPiece];
-            const solution2 = findCompleteSolution(decoyCombo2, boardState);
-
-            // 🔑 Quan trọng: Ít nhất một tổ hợp có lời giải, nhưng kẻ lừa sẽ dẫn đến đường đi sai
-            if (solution1) {
-                // Xác minh hiệu quả lừa: Nếu đặt decoy trước có bị kẹt không
-                const trapEffective = validateDecoyTrap(decoy, pieceA, bigPiece, boardState);
-
-                if (trapEffective) {
-                    aiSolution = solution1;
+                if (validateDecoyTrap(decoy, other, bigPiece, boardState)) {
+                    aiSolution = solution;
                     aiSolution.difficulty = 'decoy-trap';
                     aiSolution.decoyInfo = {
                         decoyPiece: decoy.name,
-                        correctPath: solution1.steps.map(s => s.pieceName).join('→'),
+                        correctPath: solution.steps.map(s => s.pieceName).join('→'),
                         trapPath: `${decoy.name}Đặt trước sẽ bị kẹt`,
-                        targetLines: targetLines
+                        targetLines
                     };
-
-                    //console.log(`✅ Bẫy lừa thành công (lần ${attempt+1}) - Mồi nhử: ${decoy.name}`);
-                    //console.log(`   Đường đi đúng: ${aiSolution.decoyInfo.correctPath}`);
-                   // console.log(`   Đường đi bẫy: ${aiSolution.decoyInfo.trapPath}`);
-
-                    return decoyCombo1;
-                }
-            }
-
-            if (solution2) {
-                const trapEffective = validateDecoyTrap(decoy, pieceB, bigPiece, boardState);
-
-                if (trapEffective) {
-                    aiSolution = solution2;
-                    aiSolution.difficulty = 'decoy-trap';
-                    aiSolution.decoyInfo = {
-                        decoyPiece: decoy.name,
-                        correctPath: solution2.steps.map(s => s.pieceName).join('→'),
-                        trapPath: `${decoy.name}Đặt trước sẽ bị kẹt`
-                    };
-
-                   // console.log(`✅ Bẫy lừa thành công (lần ${attempt+1}) - Mồi nhử: ${decoy.name}`);
-                    return decoyCombo2;
+                    return combo;
                 }
             }
         }
 
-        // Nếu không tìm thấy kẻ lừa, quay về chế độ kết hợp thường
-        console.log('⚠️ Không tìm thấy kẻ lừa hợp lệ, sử dụng chế độ kết hợp thường');
         return hybridGeneration();
     }
 
     function validateDecoyTrap(decoy, otherPiece, bigPiece, board) {
-        // Kiểm tra "đặt kẻ lừa trước" có dẫn đến không giải được
-
-        // Thử tất cả vị trí đặt của kẻ lừa
-        for (let r = 0; r < 8; r++) {
-            for (let c = 0; c < 8; c++) {
+        for (let r = 0; r < boardSize; r++) {
+            for (let c = 0; c < boardSize; c++) {
                 if (!canPlaceOnBoard(decoy.s, r, c, board)) continue;
 
                 const board1 = simulatePlace(decoy.s, r, c, board);
                 const cleared1 = simulateLineClear(board1);
+                if (getClearedLineCount(board1, cleared1) === 0) continue;
+                if (!hasValidPlacement(bigPiece.s, cleared1)) continue;
 
-                // Kẻ lừa phải có thể xóa ít nhất 1 dòng (có vẻ hữu ích)
-                const cleared1Count = getClearedLineCount(board1, cleared1);
-                if (cleared1Count === 0) continue;
-
-                // Kiểm tra sau khi xóa có khiến người chơi cảm thấy "khối lớn bây giờ có thể đặt rồi"
-                const bigCanPlaceAfterDecoy = hasValidPlacement(bigPiece.s, cleared1);
-
-                if (!bigCanPlaceAfterDecoy) continue; // Không có hiệu quả lừa
-
-                // 🎭 Quan trọng: Mặc dù khối lớn "có vẻ" có thể đặt, nhưng nếu đặt trước sẽ dẫn đến không giải được sau
-
-                // Thử đặt kẻ lừa trước, sau đó đặt khối lớn
-                const allBigPos = findAllValidPositions(bigPiece.s, cleared1);
-
-                for (let bigPos of allBigPos) {
+                for (let bigPos of findAllValidPositions(bigPiece.s, cleared1)) {
                     const board2 = simulatePlace(bigPiece.s, bigPos.r, bigPos.c, cleared1);
                     const cleared2 = simulateLineClear(board2);
-
-                    // Kiểm tra otherPiece còn lại có thể đặt không
-                    const canPlaceOther = hasValidPlacement(otherPiece.s, cleared2);
-
-                    if (!canPlaceOther) {
-                        // ✅ Bẫy hoàn hảo: kẻ lừa→khối lớn sẽ dẫn đến otherPiece không thể đặt
-                        //console.log(`   🎭 Đường đi bẫy: ${decoy.name}@${toNotation(r,c)} → ${bigPiece.name}@${toNotation(bigPos.r, bigPos.c)} → ${otherPiece.name} Không thể đặt`);
-                        return true;
-                    }
+                    if (!hasValidPlacement(otherPiece.s, cleared2)) return true;
                 }
             }
         }
-
-        return false; // Không tìm thấy đường đi bẫy hợp lệ
+        return false;
     }
 
     // ===== Phương pháp 2: Phương pháp cấu trúc ngược (bản cải tiến)=====
