@@ -378,17 +378,14 @@
 `;
 
         btn.onclick = () => {
-            console.log('=== Bắt đầu phân tích AI ===');
-
-            // 1. Xóa gợi ý cũ
+            // Clear old hints
             document.querySelectorAll('.cell').forEach(c => {
                 c.classList.remove('hint-step-1', 'hint-step-2', 'hint-step-3');
-                c.style.boxShadow = ''; // Xóa box-shadow
+                c.style.boxShadow = '';
                 const arrow = c.querySelector('.ai-arrow');
                 if (arrow) arrow.remove();
             });
 
-            // 2. Tìm vùng chứa khối
             let piecesArea = document.getElementById('pieces-area') ||
                 document.querySelector('.pieces-area') ||
                 document.querySelector('[class*="piece"]')?.parentElement;
@@ -398,7 +395,6 @@
                 return;
             }
 
-            // 3. Thu thập các khối khả dụng
             const currentPieces = [];
 
             for (let child of piecesArea.children) {
@@ -410,38 +406,32 @@
 
                 let shape = null;
 
-                // Lấy từ dataset.shape
                 if (child.dataset?.shape) {
                     try {
                         const parsed = JSON.parse(child.dataset.shape);
                         shape = parsed.s || parsed.shape || parsed;
                     } catch (e) {
-                        console.warn('Phân tích JSON thất bại:', e);
+                        // ignore malformed shape data
                     }
                 }
 
-                // Suy ngược hình dạng từ giao diện
                 if (!shape) {
                     const cells = child.querySelectorAll('.piece-cell, [class*="cell"]');
                     if (cells.length > 0) {
-                        // Phân tích vị trí thực tế của ô để tái tạo hình dạng
                         const positions = Array.from(cells).map(cell => {
                             const rect = cell.getBoundingClientRect();
                             return {x: rect.left, y: rect.top, cell};
                         });
 
-                        // Tìm x/y nhỏ nhất để chuẩn hóa
                         const minX = Math.min(...positions.map(p => p.x));
                         const minY = Math.min(...positions.map(p => p.y));
-                        const cellSize = positions[0]?.cell.offsetWidth || 45;
+                        const cellSize = positions[0]?.cell.offsetWidth || CELL_SIZE;
 
-                        // Chuyển về tọa độ lưới
                         const coords = positions.map(p => ({
                             r: Math.round((p.y - minY) / cellSize),
                             c: Math.round((p.x - minX) / cellSize)
                         }));
 
-                        // Tạo ma trận hình dạng
                         const maxR = Math.max(...coords.map(p => p.r));
                         const maxC = Math.max(...coords.map(p => p.c));
                         shape = Array(maxR + 1).fill(0).map(() => Array(maxC + 1).fill(0));
@@ -452,42 +442,30 @@
                 if (shape && shape.length > 0) {
                     currentPieces.push({
                         id: child.id || 'piece-' + currentPieces.length,
-                        shape: shape,
+                        shape,
                         element: child
                     });
-                    console.log('Đã tìm thấy khối:', shape);
                 }
             }
-
-            console.log('Tổng cộng tìm thấy', currentPieces.length, 'khối');
 
             if (currentPieces.length === 0) {
                 showNotification('Hiện không có khối nào để phân tích!', 'warning');
                 return;
             }
 
-            // 4. Tìm kiếm lời giải (dùng hàm toàn cục _permutations và _solveDFS)
-            console.log('Bắt đầu vét cạn, tổng', _permutations(currentPieces).length, 'hoán vị');
             let finalSteps = null;
             const allOrders = _permutations(currentPieces);
 
             for (let i = 0; i < allOrders.length; i++) {
-                console.log(`Thử hoán vị ${i+1}/${allOrders.length}`);
                 finalSteps = _solveDFS(boardState, allOrders[i]);
-                if (finalSteps) {
-                    console.log('✅ Đã tìm thấy lời giải!');
-                    break;
-                }
+                if (finalSteps) break;
             }
 
-            // 7. Hiển thị kết quả
-            if (finalSteps && finalSteps.length > 0) {
-                const stepNumbers = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨'];
+            const stepNumbers = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨'];
 
-                // Chỉ hiển thị 3 bước đầu
+            if (finalSteps && finalSteps.length > 0) {
                 const displaySteps = finalSteps.slice(0, 3);
 
-                // Đánh dấu tất cả ô trước
                 displaySteps.forEach((step, idx) => {
                     step.shape.forEach((row, ir) => {
                         row.forEach((val, ic) => {
@@ -495,34 +473,25 @@
                                 const cellIndex = (step.r + ir) * boardSize + (step.c + ic);
                                 const targetCell = boardElement.children[cellIndex];
                                 if (targetCell) {
-                                    // Cộng dồn class để hiển thị nhiều lớp viền
                                     if (idx === 0) targetCell.classList.add('hint-step-1');
                                     if (idx === 1) targetCell.classList.add('hint-step-2');
                                     if (idx === 2) targetCell.classList.add('hint-step-3');
-
-
                                 }
                             }
                         });
                     });
                 });
 
-                // Tạo bảng phân tích
                 showAnalysisPanel(displaySteps, stepNumbers);
-
             } else {
-                console.log('❌ Không có lời giải');
-                const stepNumbers = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨'];
-                showAnalysisPanel(null, stepNumbers); // Truyền null để biểu thị vô giải
+                showAnalysisPanel(null, stepNumbers);
             }
-        }; // ← kết thúc btn.onclick
+        };
 
-        // ========== Chèn nút (đặt ngoài onclick) ==========
         const undoButton = document.querySelector('button');
         const buttonContainer = undoButton.parentElement;
 
         buttonContainer.appendChild(btn);
-        console.log('✅ Đã thêm nút phân tích AI');
     }
 
     function addRestartButton() {
