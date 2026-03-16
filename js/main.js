@@ -1,5 +1,3 @@
-// ===== Main game logic and initialization =====
-
     function isGameOver() {
         const pieces = getCurrentPieces();
         const gameOver = pieces.every(piece => !hasValidPlacement(piece.s, boardState));

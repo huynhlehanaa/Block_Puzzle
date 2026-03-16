@@ -1,5 +1,3 @@
-// ===== AI classes, settings and generation functions =====
-
     class GameSettings {
         constructor() {
             this.boardMode = localStorage.getItem('woodoku_board_mode') || 'endgame';

@@ -255,7 +255,7 @@
         box-shadow: 0 4px 12px rgba(33, 150, 243, 0.4);
     }
 
-    /*🎮 Kiểu khung nút (phiên bản desktop) */
+    /* Kiểu khung nút */
     #buttons-container {
         display: flex;
         justify-content: center;

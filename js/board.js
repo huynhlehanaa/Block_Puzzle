@@ -1,5 +1,3 @@
-// ===== Board state, variables, and core logic =====
-
     const boardSize = 8;
     const CELL_SIZE = 45;
     const boardElement = document.getElementById('board');
