@@ -69,13 +69,13 @@
 
     .score-popup {
         position: fixed;
-        top: 50%;
+        top: 40%;
         left: 50%;
         transform: translate(-50%, -50%);
-        font-size: 48px;
+        font-size: 36px;
         font-weight: bold;
         color: #FFD700;
-        text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        text-shadow: 3px 3px 6px rgba(0,0,0,0.8);
         animation: scorePopup 1.2s ease-out forwards;
         z-index: 9999;
         pointer-events: none;
